@@ -6,9 +6,28 @@ Spill på https://tyrenian.github.io/birdrace/, eller åpne `index.html` på PC-
 
 - **Én spiller:** velg varighet og område. Området er en sirkel (500 m til 5 km) rundt stedet der du trykker Start. Du får poeng per art, og registreringen stenger når tiden er ute.
 - **Fri modus:** ingen tidsfrist, område eller poeng.
-- **Flerspiller:** ikke bygget.
+- **Flerspiller:** én lager jakten og deler koden, og de andre blir med med kode og kallenavn. Ingen konto. Se under.
 
 Du kan se eller høre fuglen, og hver art teller én gang.
+
+## Flerspiller
+
+- Spillederen velger varighet og område (sirkel rundt der spillederen står), og starter for alle. Det går an å bli med etter start, men sluttiden er den samme.
+- Alle ser stilling, løpende funn og kart over funnsteder. Oppdateringer kommer omtrent hvert fjerde sekund mens siden er åpen.
+- Høyest poengsum vinner, og antall arter avgjør ved likhet. Er begge like, deler spillerne plassen.
+- Spillederen kan rette art, slette funn, fjerne deltakere og avslutte for alle, til ti minutter etter slutt. En som er fjernet, kan bli med på nytt med koden.
+- Uten dekning lagres funnene på telefonen og sendes senere. De teller hvis de kommer fram innen ti minutter etter slutt.
+- Funnsted vises bare for dem som har sagt ja, og aldri for artene på listen over sensitive artsdata (Miljødirektoratets veileder M-606, vedlegg 1) eller for arter skrevet inn for hånd.
+- Posisjoner slettes innen et kvarter etter slutt, resten etter et døgn. Se `personvern.html`.
+- Spillet stoler på deltakerne: posisjon og tidspunkt kommer fra telefonen og kan jukses med.
+- Plassen i jakten ligger i nettleseren. Bytter du telefon, må du bli med på nytt med et annet kallenavn.
+
+### Server
+
+- Supabase, regionen North EU (Stockholm). `supabase/oppsett.sql` lager alt og kan kjøres på nytt.
+- Adressen og den offentlige nøkkelen står i `SERVER` i `index.html`. Er de tomme, er flerspiller slått av. Den hemmelige nøkkelen og databasepassordet skal aldri ligge her.
+- Endrer du poeng, må du gjøre det både i `SPECIES` i `index.html` og i `supabase/oppsett.sql`.
+- Gratisplanen settes på pause etter en uke uten bruk, og må da startes igjen i Supabase.
 
 ## Poeng
 
@@ -27,7 +46,7 @@ Du kan se eller høre fuglen, og hver art teller én gang.
 - Du kan ikke registrere når du sikkert er utenfor området. Er posisjonen unøyaktig, kommer tvilen deg til gode.
 - Er posisjonen ukjent, kan du registrere, men arten merkes «Posisjon ikke bekreftet».
 - Er posisjon avslått, kan du spille uten områdekontroll. Resultatet viser det.
-- Spillet sender ikke posisjonen din noe sted, og koordinatene slettes når runden er ferdig. Kartbildene hentes fra Kartverket, som dermed kan se omtrent hvilket område du er i. Med «Skjul kart» hentes de ikke.
+- I én spiller og fri modus sender spillet ikke posisjonen din noe sted, og koordinatene slettes når runden er ferdig. Kartbildene hentes fra Kartverket, som dermed kan se omtrent hvilket område du er i. Med «Skjul kart» hentes de ikke.
 
 ## Kart
 

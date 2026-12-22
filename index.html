@@ -66,6 +66,11 @@ li small{display:block;font-style:italic;line-height:1.3}
 #say button{background:none;border:0;font-weight:600;text-decoration:underline}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:24px;max-width:min(400px,calc(100vw - 32px))}
 dialog::backdrop{background:#0008}
+.code{font-size:clamp(48px,16vw,84px);line-height:1;font-weight:650;letter-spacing:.04em;margin:8px 0 16px;overflow-wrap:anywhere}
+.pin{display:grid;place-items:center;width:30px!important;height:30px!important;margin:-15px 0 0 -15px!important;border-radius:50%;background:#161816;color:#fff;border:2px solid #fff;font:600 12px/1 system-ui,sans-serif}.pin.mine{background:#1f6b45}
+.leaflet-popup-content{font:15px/1.4 system-ui,sans-serif}
+#mp li b{min-width:1.5em;color:var(--dim)}#mp li.mine strong{color:var(--go)}
+#ask,#edit{overflow-wrap:anywhere}
 .note{border:1px solid var(--warn);border-radius:10px;padding:12px 16px}
 </style>
 </head>
@@ -80,20 +85,48 @@ dialog::backdrop{background:#0008}
     <fieldset><legend>Modus</legend><div class="chips" id="modes">
       <label><input type="radio" name="mode" id="m-single" value="single"><span>Én spiller</span></label>
       <label><input type="radio" name="mode" id="m-free" value="free"><span>Fri modus</span></label>
-      <label><input type="radio" name="mode" id="m-multi" disabled><span>Flerspiller kommer</span></label>
+      <label><input type="radio" name="mode" id="m-multi" value="multi"><span id="multil">Flerspiller</span></label>
     </div><p class="dim" id="about" style="margin:12px 0 0"></p></fieldset>
+    <div id="who" hidden>
+      <fieldset><legend>Hva vil du gjøre?</legend><div class="chips">
+        <label><input type="radio" name="role" id="r-join" value="join" checked><span>Bli med i en jakt</span></label>
+        <label><input type="radio" name="role" id="r-host" value="host"><span>Lage en jakt</span></label>
+      </div></fieldset>
+      <div id="codebox"><label class="lab" for="code">Kode</label>
+      <input type="text" id="code" maxlength="9" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="6 tegn fra spillederen"><p></p></div>
+      <label class="lab" for="nick">Kallenavn</label>
+      <input type="text" id="nick" maxlength="20" autocomplete="off" placeholder="Vises for de andre i jakten">
+      <fieldset><legend>Vil du vise de andre hvor du finner artene?</legend><div class="chips">
+        <label><input type="radio" name="share" id="s-yes" value="1"><span>Ja, vis funnsted</span></label>
+        <label><input type="radio" name="share" id="s-no" value="0"><span>Nei</span></label>
+      </div><p class="dim" style="margin:12px 0 0">Bare stedet der du registrerer en art, deles. Sårbare arter vises aldri på kartet. Posisjonene slettes etter jakten. <a href="personvern.html" style="color:inherit">Personvern</a></p></fieldset>
+    </div>
     <div id="rules">
       <fieldset><legend>Hvor lenge?</legend><div class="chips" id="times"></div></fieldset>
-      <fieldset><legend>Hvor stort område?</legend><div class="chips" id="areas"></div><p class="dim" style="margin:12px 0 0">Området er en sirkel rundt stedet der du trykker Start.</p></fieldset>
+      <fieldset><legend>Hvor stort område?</legend><div class="chips" id="areas"></div><p class="dim" style="margin:12px 0 0"><span id="areahint"></span></p></fieldset>
     </div>
-    <label class="lab" for="place">Hvor? <span class="dim" style="font-weight:400">(valgfritt)</span></label>
+    <div id="placebox"><label class="lab" for="place">Hvor? <span class="dim" style="font-weight:400">(valgfritt)</span></label>
     <input type="text" id="place" maxlength="60" autocomplete="off" placeholder="For eksempel et sted eller område">
-    <p></p>
+    <p></p></div>
+    <p class="note" id="formerr" role="alert" hidden></p>
     <button class="main" id="go">Start</button>
     <div class="note" id="nopos" style="margin-top:16px" hidden><p id="noposwhy"></p><button type="button" id="without">Spill uten områdekontroll</button></div>
   </form>
   <div id="oldbox" hidden><h2>Tidligere runder</h2><ul id="old"></ul></div>
   <div class="row"><button id="tostats">Statistikk og toppliste</button></div>
+</section>
+
+<section id="lobby" hidden>
+  <div class="top"><strong id="lplace"></strong><button id="lleave">Forlat</button></div>
+  <h2>Kode</h2>
+  <div class="code" id="lcode"></div>
+  <p class="dim" id="lrules"></p>
+  <button id="lshare">Del lenke til jakten</button>
+  <h2 id="lcount"></h2>
+  <ul id="lwho"></ul>
+  <p class="dim lnet" role="status" style="margin-top:16px" hidden></p>
+  <div class="row"><button class="main" id="lgo" hidden>Start jakten</button></div>
+  <p class="dim" id="lwait" hidden>Jakten begynner når spillederen starter den. Hold siden åpen.</p>
 </section>
 
 <section id="play" hidden>
@@ -113,6 +146,14 @@ dialog::backdrop{background:#0008}
   <div id="quick"><h2>Vanlige arter</h2><div class="chips" id="common"></div></div>
   <h2 id="count"></h2>
   <ul id="seen"></ul>
+  <div id="mpplay"><div id="mp" hidden>
+    <p class="dim" id="mpnote" role="status"></p>
+    <h2>Stilling</h2>
+    <ol id="mpstand"></ol>
+    <h2>Siste funn i jakten</h2>
+    <ul id="mpfeed"></ul>
+    <p id="mpmorebox" hidden><button id="mpmore" style="margin-top:12px">Vis alle funn</button></p>
+  </div></div>
 </section>
 
 <section id="done" hidden>
@@ -120,6 +161,7 @@ dialog::backdrop{background:#0008}
   <h1 id="unit" tabindex="-1" style="margin-top:0;outline:0"></h1>
   <p class="dim" id="sum"></p>
   <div class="row"><button class="main" id="again">Ny runde</button><button id="copy">Kopier resultat</button></div>
+  <div id="mpdone"></div>
   <h2>Artene dine</h2>
   <ul id="list"></ul>
   <div class="row"><button id="back">Til forsiden</button><button id="del">Slett runden</button></div>
@@ -142,6 +184,8 @@ dialog::backdrop{background:#0008}
 </main>
 <div id="say" role="status" hidden><span></span><button>Angre</button></div>
 <dialog id="ask"><p id="askt"></p><div class="row"><button class="main" id="yes"></button><button id="no">Tilbake</button></div></dialog>
+
+<dialog id="edit"><form id="editf"><p id="editt"></p><label class="lab" for="editn">Riktig art</label><input type="text" id="editn" list="allnames" maxlength="60" autocomplete="off"><datalist id="allnames"></datalist><p class="dim" id="edite" role="alert"></p><div class="row"><button class="main" id="editok">Lagre</button><button type="button" id="editdel">Slett funnet</button><button type="button" id="editno">Tilbake</button></div></form></dialog>
 
 <script src="leaflet/leaflet.js"></script>
 <script>
@@ -482,6 +526,11 @@ const AREAS=[[500,'500 m'],[1000,'1 km'],[2000,'2 km'],[5000,'5 km'],[0,'Uten ko
 const SCORING='poeng';
 // Arter som er skrevet inn for hånd.
 const OWN_POINTS=1;
+// Flerspiller. Nøkkelen er den offentlige («publishable») og kan stå her. Tilgangen styres i supabase/oppsett.sql.
+// Er adressen tom, er flerspiller slått av.
+const SERVER={url:'',key:''};
+// Får aldri vist sted i flerspiller: vedlegg 1 i Miljødirektoratets veileder M-606. Serveren har samme liste.
+const SENSITIVE=new Set(['Brushane','Dobbeltbekkasin','Dverggås','Fiskeørn','Havørn','Hortulan','Hubro','Hønsehauk','Jaktfalk','Kongeørn','Lappfiskand','Lappugle','Lerkefalk','Myrhauk','Sivhauk','Slagugle','Snøugle','Sædgås','Vandrefalk','Vepsevåk','Vierspurv']);
 const KEY='birdrace.v1';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -494,15 +543,17 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
 // Lagring. En runde: {id, mode, place, start, end, area, stopped?, seen:[{id, name, sci, t, pts, unsure?}]}
 // end er null i fri modus. area er {r, lat, lon} eller null. Runder fra første versjon mangler mode og pts.
-let state={race:null,history:[],mins:60,mode:'single',radius:1000,map:true},shown=null,undo=null,sayT;
+// Flerspiller lagres som andre runder, med rank og of i tillegg. s.late er funn som ikke rakk fram til de andre.
+// state.mp er økten i en jakt: {token, code, rid, skew, ops}. ops er det som ennå ikke er sendt.
+let state={race:null,history:[],mins:60,mode:'single',radius:1000,map:true,mp:null,nick:'',share:null},shown=null,undo=null,sayT;
 function load(){
   const raw=localStorage.getItem(KEY);
   const s=raw?JSON.parse(raw):{};
-  state={race:s.race||null,history:Array.isArray(s.history)?s.history:[],mins:s.mins||60,mode:s.mode||'single',radius:s.radius??1000,map:s.map!==false};
+  state={race:s.race||null,history:Array.isArray(s.history)?s.history:[],mins:s.mins||60,mode:s.mode||'single',radius:s.radius??1000,map:s.map!==false,mp:s.mp||null,nick:s.nick||'',share:s.share??null};
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('nosave').hidden=true}catch{$('nosave').hidden=false}}
 
-function show(id){for(const s of['home','play','done','stats'])$(s).hidden=s!==id;scrollTo(0,0)}
+function show(id){for(const s of['home','lobby','play','done','stats'])$(s).hidden=s!==id;scrollTo(0,0)}
 function say(text,fn){
   clearTimeout(sayT);undo=fn||null;
   $('say').firstChild.textContent=text;$('say').lastChild.hidden=!fn;$('say').hidden=false;
@@ -513,19 +564,29 @@ function ask(text,yes,fn){$('askt').textContent=text;$('yes').textContent=yes;on
 
 const poeng=n=>n+' poeng';
 const total=r=>r.seen.reduce((a,s)=>a+(s.pts||0),0);
-const scored=r=>r.mode==='single'&&SCORING==='poeng';
+const scored=r=>(r.mode==='single'||r.mode==='multi')&&SCORING==='poeng';
 const score=r=>scored(r)?poeng(total(r)):arter(r.seen.length);
 
+const mode=()=>$('m-multi').checked?'multi':$('m-free').checked?'free':'single';
+const GO=()=>mode()!=='multi'?'Start':$('r-host').checked?'Lag jakten':'Bli med';
 function modeInfo(){
-  const single=$('m-single').checked;
-  $('rules').hidden=!single;$('nopos').hidden=true;
-  $('about').textContent=single?(SCORING==='poeng'?'Du får 1 til 10 poeng per art. Sjeldne arter gir mest.':'Flest arter vinner.'):'Registrer arter i ditt eget tempo, uten tidsfrist, område eller poeng.';
+  const m=mode(),multi=m==='multi',host=multi&&$('r-host').checked;
+  $('rules').hidden=m==='free'||multi&&!host;$('who').hidden=!multi;$('codebox').hidden=host;$('placebox').hidden=multi&&!host;
+  $('nopos').hidden=$('formerr').hidden=true;$('go').textContent=GO();
+  // I flerspiller må jakten ha et område.
+  $('a0').disabled=multi;$('a0').parentNode.hidden=multi;
+  if(multi&&$('a0').checked)$('a1000').checked=true;
+  $('areahint').textContent=multi?'Området er en sirkel rundt stedet der du står når du lager jakten.':'Området er en sirkel rundt stedet der du trykker Start.';
+  $('about').textContent=multi?'Alle jakter i samme område på samme tid. '+(SCORING==='poeng'?'Flest poeng vinner.':'Flest arter vinner.'):m==='single'?(SCORING==='poeng'?'Du får 1 til 10 poeng per art. Sjeldne arter gir mest.':'Flest arter vinner.'):'Registrer arter i ditt eget tempo, uten tidsfrist, område eller poeng.';
 }
 function home(){
   shown=null;
-  $('m-'+(state.mode==='free'?'free':'single')).checked=true;modeInfo();
+  $('m-multi').disabled=!SERVER.url;$('multil').textContent=SERVER.url?'Flerspiller':'Flerspiller kommer';
+  $('m-'+(state.mode==='free'||state.mode==='multi'&&SERVER.url?state.mode:'single')).checked=true;
+  $('nick').value=state.nick;if(state.share!==null)$(state.share?'s-yes':'s-no').checked=true;
   $('areas').innerHTML=AREAS.map(([m,l])=>`<label><input type="radio" name="a" id="a${m}" value="${m}" ${m===state.radius?'checked':''}><span>${l}</span></label>`).join('');
   $('times').innerHTML=TIMES.map(([m,l])=>`<label><input type="radio" name="t" id="t${m}" value="${m}" ${m===state.mins?'checked':''}><span>${l}</span></label>`).join('');
+  modeInfo();
   $('oldbox').hidden=!state.history.length;
   $('old').innerHTML=state.history.map(r=>`<li><button data-id="${esc(r.id)}"><span>${esc(r.place||'Uten sted')}<br><span class="dim">${day(r.start)}</span></span><strong>${score(r)}</strong></button></li>`).join('');
   show('home');
@@ -569,8 +630,9 @@ function readBackup(text){
   return o.history.map(r=>{
     const c={id:str(r.id),place:str(r.place||''),start:num(r.start),end:r.end==null?null:num(r.end),area:r.area?{r:num(r.area.r)}:null,seen:(Array.isArray(r.seen)?r.seen:bad()).map(s=>{
       const x={id:str(s.id),name:str(s.name),sci:str(s.sci||''),t:num(s.t)};
-      if(s.pts!=null)x.pts=num(s.pts);if(s.unsure)x.unsure=true;return x})};
-    if(r.mode==='single'||r.mode==='free')c.mode=r.mode;
+      if(s.pts!=null)x.pts=num(s.pts);if(s.unsure)x.unsure=true;if(s.late)x.late=true;return x})};
+    if(['single','free','multi'].includes(r.mode))c.mode=r.mode;
+    if(r.rank!=null&&r.of!=null){c.rank=num(r.rank);c.of=num(r.of)}
     if(r.stopped!=null)c.stopped=num(r.stopped);else if(c.end==null)bad();
     return c;
   });
@@ -584,11 +646,11 @@ async function restore(file){
   say(fresh.length?`Hentet inn ${fresh.length} ${fresh.length===1?'runde':'runder'}`:'Alle rundene i kopien finnes her fra før');
 }
 function rows(r,del){
-  return r.seen.slice().reverse().map(s=>`<li><div>${esc(s.name)}<small>${esc(s.sci||'')}</small>${s.unsure?'<span class="dim">Posisjon ikke bekreftet</span>':''}</div>${scored(r)?`<strong>${s.pts||0} p</strong>`:''}<time>${hhmm(s.t)}</time>${del?`<button class="x" data-id="${esc(s.id)}" aria-label="Fjern ${esc(s.name)}">Fjern</button>`:''}</li>`).join('');
+  return r.seen.slice().reverse().map(s=>`<li><div>${esc(s.name)}<small>${esc(s.sci||'')}</small>${s.unsure?'<span class="dim">Posisjon ikke bekreftet</span>':''}${s.late?'<span class="dim">Kom ikke med i resultatet</span>':''}</div>${scored(r)?`<strong>${s.pts||0} p</strong>`:''}<time>${hhmm(s.t)}</time>${del?`<button class="x" data-id="${esc(s.id)}" aria-label="Fjern ${esc(s.name)}">Fjern</button>`:''}</li>`).join('');
 }
 function play(){
   $('where').textContent=state.race.place||'BirdRace';
-  $('q').value='';fix=null;draw();show('play');mapStart();tick();locate();watch();
+  $('q').value='';fix=null;draw();show('play');mapStart();mpDraw();tick();locate();watch();
 }
 function draw(){
   const r=state.race,has=new Set(r.seen.map(s=>s.name));
@@ -624,12 +686,12 @@ function add(name){
   if(where==='out'){say('Du er utenfor området');return}
   const s={id:newId(),name,sci:a?a.sci:'',t:Date.now(),pts:a?a.pts:OWN_POINTS};
   if(where==='unknown')s.unsure=true;
-  r.seen.push(s);save();$('q').value='';draw();
+  r.seen.push(s);mpLog(s);save();$('q').value='';draw();
   say(name+(scored(r)?' ga '+poeng(s.pts):' er registrert'),()=>remove(s.id));
 }
 function remove(id){
   const r=state.race;if(!r||over())return;
-  r.seen=r.seen.filter(s=>s.id!==id);save();draw();
+  r.seen=r.seen.filter(s=>s.id!==id);mpOp({fn:'mp_delete',id});save();draw();
 }
 // Klokken regnes fra sluttidspunktet, så den stemmer også etter at skjermen har vært låst.
 function over(){
@@ -644,7 +706,7 @@ function tick(){
   $('barbox').hidden=!r.end;drawPos();
   if(r.end)$('left').style.width=Math.min(100,ms/(r.end-r.start)*100)+'%';
 }
-// Posisjon. Den blir i nettleseren og sendes ikke noe sted.
+// Posisjon. Den blir i nettleseren, bortsett fra funnsteder i flerspiller når spilleren har sagt ja (se mpLog).
 let fix=null,asking=false;
 const FRESH=90000;
 function position(){
@@ -676,7 +738,7 @@ function setFix(p){
   if(!state.race||!state.race.area)return;
   fix=p;
   // Arter registrert rett før posisjonen kom på plass, bekreftes i ettertid.
-  if(place()==='in'){const late=state.race.seen.filter(s=>s.unsure&&p.at-s.t<60000);if(late.length){late.forEach(s=>delete s.unsure);save();draw()}}
+  if(place()==='in'){const late=state.race.seen.filter(s=>s.unsure&&p.at-s.t<60000);if(late.length){late.forEach(s=>{delete s.unsure;mpLog(s)});save();draw()}}
   drawPos();drawMe();
 }
 const toFix=p=>({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,at:Date.now()});
@@ -691,7 +753,7 @@ function watch(){
 // Kart. Leaflet ligger sammen med siden, så grensen og posisjonen vises også når kartbildene fra Kartverket ikke laster.
 // Kartverket kan se hvilket område det hentes kartbilder for.
 const TILES='https://cache.kartverket.no/v1/wmts/1.0.0/topograatone/default/webmercator/{z}/{y}/{x}.png';
-let map=null,edge,dot,fuzz,follow=false;
+let map=null,edge,dot,fuzz,pins,follow=false;
 function mapStop(){if(map){map.remove();map=null}$('mapbox').hidden=$('mapshowbox').hidden=true}
 function mapStart(){
   mapStop();
@@ -707,7 +769,7 @@ function mapStart(){
   L.tileLayer(TILES,{maxZoom:18,attribution:'<a href="https://www.kartverket.no">© Kartverket</a>'}).on('tileerror',()=>$('maphint').hidden=false).on('tileload',()=>$('maphint').hidden=true).addTo(map);
   edge=L.circle([a.lat,a.lon],{radius:a.r,weight:3,className:'edge',interactive:false});
   map.fitBounds(L.latLng(a.lat,a.lon).toBounds(a.r*2),{padding:[12,12],animate:false});
-  edge.addTo(map);fuzz=dot=null;
+  edge.addTo(map);fuzz=dot=null;pins=L.layerGroup().addTo(map);mpPins();
   map.on('dragstart',()=>setFollow(false));
   drawMe();
 }
@@ -722,6 +784,224 @@ function drawMe(){
   fuzz.setLatLng(at).setRadius(fix.acc);dot.setLatLng(at);
   if(follow)map.panTo(at);
 }
+// Flerspiller. Serveren har fasiten. Egne funn vises med en gang og legges i ops til de er sendt,
+// så spillet virker uten dekning. sync() sender og henter i tur og orden, aldri to ting samtidig.
+const POLL=4000,LATE=6e5;
+let snap=null,busy=false,due=0,fails=0,lastOk=0,moreFeed=false;
+const MPERR={code:'Fant ingen jakt med denne koden. Sjekk at den er riktig.',taken:'Kallenavnet er i bruk i denne jakten. Velg et annet.',nick:'Skriv et kallenavn.',over:'Denne jakten er ferdig.',full:'Det er ikke plass til flere akkurat nå.',duplicate:'Deltakeren har allerede denne arten.',final:'Resultatet er endelig og kan ikke endres.',removed:'Du er fjernet fra jakten.',gone:'Jakten finnes ikke lenger.',host:'Bare spillederen kan gjøre dette.'};
+const mpText=e=>e.known&&MPERR[e.message]||'Får ikke kontakt med serveren. Sjekk dekningen og prøv igjen.';
+async function rpc(fn,args){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);
+  try{
+    const res=await fetch(SERVER.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SERVER.key,'Content-Type':'application/json'},body:JSON.stringify(args),signal:c.signal});
+    const text=await res.text(),o=text?JSON.parse(text):null;
+    if(!res.ok)throw Object.assign(new Error(o&&o.message),{known:!!o&&o.code==='P0001'});
+    return o;
+  }finally{clearTimeout(t)}
+}
+const inMp=r=>!!(state.mp&&r&&r.id===state.mp.rid);
+function mpOp(op){if(inMp(state.race)){state.mp.ops.push(op);due=0}}
+function mpLog(s){
+  if(!inMp(state.race))return;
+  const known=INDEX.some(a=>a.name===s.name),w=place(),op={fn:'mp_log',id:s.id,name:s.name,at:s.t,unsure:!!s.unsure};
+  if(state.mp.share&&known&&!SENSITIVE.has(s.name)&&fix&&(w==='in'||w==='out')){op.lat=fix.lat;op.lon=fix.lon}
+  mpOp(op);
+}
+async function sync(){
+  const m=state.mp;
+  if(!m||busy||document.hidden&&!m.ops.length||Date.now()<due)return;
+  busy=true;const same=()=>state.mp&&state.mp.token===m.token;
+  try{
+    while(same()&&state.mp.ops.length){
+      const o=state.mp.ops[0],p_at=Math.round(o.at+state.mp.skew);
+      try{await rpc(o.fn,o.fn==='mp_log'?{p_token:m.token,p_id:o.id,p_name:o.name,p_at,p_lat:o.lat??null,p_lon:o.lon??null,p_unsure:o.unsure}:{p_token:m.token,p_id:o.id})}
+      catch(e){
+        if(!e.known||e.message==='removed'||e.message==='gone')throw e;
+        // Kom for sent: behold arten hos spilleren selv, men uten poeng.
+        if(same()&&o.fn==='mp_log'){const r=mpRace(),s=r&&r.seen.find(x=>x.id===o.id);if(s){s.late=true;s.pts=0}}
+      }
+      if(!same())return;
+      state.mp.ops=state.mp.ops.filter(x=>x!==o&&JSON.stringify(x)!==JSON.stringify(o));save();
+    }
+    const t0=Date.now(),s=await rpc('mp_state',{p_token:m.token,p_rev:snap&&snap.token===m.token?snap.rev:null}),t1=Date.now();
+    if(!same())return;
+    fails=0;lastOk=t1;due=t1+(state.race||state.mp.rid?POLL:2000);
+    const skew=s.now-(t0+t1)/2;
+    if(state.mp.skew==null||Math.abs(skew-state.mp.skew)>1500)state.mp.skew=skew;
+    if(s.id)snap={...s,token:m.token};else{snap.now=s.now;snap.final=s.final}
+    snap.skew=state.mp.skew;mpApply();
+  }catch(e){
+    if(!same())return;
+    if(e.known&&(e.message==='removed'||e.message==='gone'))return mpGone(mpText(e));
+    fails++;due=Date.now()+Math.min(30000,2000*2**fails);mpDraw();
+  }finally{busy=false}
+}
+const mpRace=()=>state.mp&&(state.race&&state.race.id===state.mp.rid?state.race:state.history.find(r=>r.id===state.mp.rid));
+function mpApply(){
+  const m=state.mp,s=snap;
+  m.code=s.code;m.host=s.host;
+  if(!s.start){save();if($('lobby').hidden&&!state.race&&!shown&&$('stats').hidden)lobby();else mpDraw();return}
+  const start=s.start-m.skew,end=s.end-m.skew;let fresh=false;
+  if(!m.rid){
+    m.rid='mp'+s.id.replace(/-/g,'');
+    // En egen runde pågår i en annen fane: la den være.
+    if(!state.race&&!state.history.some(r=>r.id===m.rid)){state.race={id:m.rid,mode:'multi',place:s.place,start,end,area:s.area.lat!=null?s.area:null,seen:[]};fresh=true}
+  }
+  const r=mpRace();
+  if(r){
+    if(state.race===r&&Math.abs(r.end-end)>1500)r.end=end;
+    else if(state.race!==r)r.end=end;
+    const pend=new Set(m.ops.filter(o=>o.fn==='mp_log').map(o=>o.id)),gone=new Set(m.ops.filter(o=>o.fn==='mp_delete').map(o=>o.id)),old=new Map(r.seen.map(x=>[x.id,x]));
+    const mine=s.finds.filter(f=>f.p===s.me&&!gone.has(f.id)).map(f=>{
+      const a=INDEX.find(x=>x.name===f.name),o=old.get(f.id),x={id:f.id,name:f.name,sci:a?a.sci:'',t:o?o.t:f.t-m.skew,pts:f.pts};
+      if(f.unsure&&!pend.has(f.id))x.unsure=true;return x});
+    const have=new Set(mine.map(x=>x.id)),names=new Set(mine.map(x=>x.name)),lost=[];
+    for(const x of r.seen)if(!have.has(x.id)){if((pend.has(x.id)||x.late)&&!names.has(x.name))mine.push(x);else lost.push(x.name)}
+    mine.sort((a,b)=>a.t-b.t);
+    const changed=JSON.stringify(mine)!==JSON.stringify(r.seen);
+    r.seen=mine;
+    const st=standing(),i=st.findIndex(p=>p.id===s.me);
+    if(i>=0){r.rank=st[i].rank;r.of=st.length}
+    save();
+    if(fresh){play();if(!over())say('Jakten er i gang')}
+    else if(state.race===r){if(changed)draw()}
+    else if(shown&&shown.id===r.id&&changed){const y=scrollY;result(r);scrollTo(0,y)}
+    if(lost.length)say('Spillederen har slettet eller rettet '+lost.join(', '));
+  }
+  if(s.final&&!m.ops.length){state.mp=null;save()}
+  if(!over())mpDraw();
+}
+function mpGone(text){
+  const r=state.race&&inMp(state.race);
+  state.mp=null;snap=null;save();
+  if($('edit').open)$('edit').close();
+  if(r)finish(true);else if(!$('lobby').hidden)home();else mpDraw();
+  say(text);
+}
+// Høyest poengsum vinner, og antall arter avgjør ved likhet. Er begge like, deler de plassen.
+function standing(){
+  const l=snap.players.map(p=>{const f=snap.finds.filter(x=>x.p===p.id),pts=f.reduce((a,x)=>a+x.pts,0);return{...p,pts,n:f.length,key:SCORING==='poeng'?[pts,f.length]:[f.length,pts]}});
+  l.sort((a,b)=>b.key[0]-a.key[0]||b.key[1]-a.key[1]||a.nick.localeCompare(b.nick,'nb'));
+  l.forEach((p,i)=>p.rank=i&&l[i-1].key[0]===p.key[0]&&l[i-1].key[1]===p.key[1]?l[i-1].rank:i+1);
+  return l;
+}
+const nick=id=>(snap.players.find(p=>p.id===id)||{nick:''}).nick;
+function lobby(){show('lobby');mpDraw()}
+function mpDraw(){
+  const m=state.mp,s=snap,r=state.race||(!$('done').hidden?shown:null);
+  const net=fails>1?(lastOk?`Ingen kontakt med de andre siden ${hhmm(lastOk)}. `:'Ingen kontakt med de andre. ')+'Spillet prøver igjen av seg selv.':'';
+  if(!$('lobby').hidden&&m){
+    $('lcode').textContent=m.code||'';
+    const n=document.querySelector('.lnet');n.textContent=net;n.hidden=!net;
+    $('lgo').hidden=!(s&&s.host);$('lwait').hidden=!s||s.host;
+    if(s){
+      $('lplace').textContent=s.place||'BirdRace';
+      $('lrules').textContent=`${minutes(s.minutes)}, radius ${dist(s.area.r).replace(',0','')} rundt spillederen.`;
+      $('lcount').textContent=s.players.length+(s.players.length===1?' deltaker':' deltakere');
+      $('lwho').innerHTML=s.players.map(p=>`<li><div>${esc(p.nick)}${p.host?' <span class="dim">spilleder</span>':''}${p.id===s.me?' <span class="dim">deg</span>':''}</div>${kickBtn(p)}</li>`).join('');
+    }
+  }
+  const on=!!(s&&s.start&&r&&r.id==='mp'+s.id.replace(/-/g,''));
+  $('mp').hidden=!on;if(!on)return;
+  const box=$(state.race?'mpplay':'mpdone');if($('mp').parentNode!==box)box.append($('mp'));
+  const wait=m&&m.ops.some(o=>o.fn==='mp_log')&&net?' Funnene dine er lagret og sendes når du får dekning.':'';
+  const sk=s.skew||0,end=s.end-sk+LATE;
+  $('mpnote').textContent=net?net+wait:state.race?'Kode for å bli med: '+s.code:s.final?'Resultatet er endelig.':`Foreløpig resultat. Funn gjort uten dekning kan komme inn til ${hhmm(end)}.`;
+  $('mpstand').innerHTML=standing().map(p=>`<li class="${p.id===s.me?'mine':''}"><b>${p.rank}</b><div>${esc(p.nick)}${p.id===s.me?' <span class="dim">deg</span>':''}${p.left?' <span class="dim">har gått</span>':''}<br><span class="dim">${SCORING==='poeng'?arter(p.n):poeng(p.pts)}</span></div><strong>${SCORING==='poeng'?poeng(p.pts):arter(p.n)}</strong>${kickBtn(p)}</li>`).join('');
+  const feed=s.finds.slice().reverse();
+  $('mpfeed').innerHTML=feed.slice(0,moreFeed?undefined:8).map(f=>`<li><div>${esc(nick(f.p))}: ${esc(f.name)}<br><span class="dim">${[poeng(f.pts),hhmm(f.t-sk),f.hidden&&'sted skjult',f.unsure&&'posisjon ikke bekreftet'].filter(Boolean).join(', ')}</span></div>${s.host&&m&&!s.final?`<button class="x" data-p="${esc(f.p)}" data-id="${esc(f.id)}" aria-label="Rett ${esc(f.name)} hos ${esc(nick(f.p))}">Rett</button>`:''}</li>`).join('')||'<li class="dim">Ingen har registrert noe ennå.</li>';
+  $('mpmorebox').hidden=moreFeed||feed.length<=8;
+  mpPins();
+}
+const kickBtn=p=>snap.host&&state.mp&&!p.host&&!snap.final?`<button class="x" data-kick="${esc(p.id)}" aria-label="Fjern ${esc(p.nick)}">Fjern</button>`:'';
+let pinned='';
+function mpPins(){
+  if(!map||!pins)return;
+  const f=inMp(state.race)&&snap?snap.finds.filter(x=>x.lat!=null):[],key=map._leaflet_id+JSON.stringify(f);
+  if(key===pinned)return;
+  pinned=key;pins.clearLayers();
+  for(const x of f){
+    const who=nick(x.p),text=`${who}: ${x.name}, ${poeng(x.pts)}, ${hhmm(x.t-state.mp.skew)}`;
+    L.marker([x.lat,x.lon],{title:text,alt:text,icon:L.divIcon({className:'pin'+(x.p===snap.me?' mine':''),html:esc([...who].slice(0,2).join(''))})}).bindPopup(esc(text)).addTo(pins);
+  }
+}
+// Lager eller blir med i en jakt.
+async function enter(radius){
+  const fail=(t,id)=>{$('formerr').textContent=t;$('formerr').hidden=false;$(id||'go').focus()},host=$('r-host').checked;
+  const p_nick=clean($('nick').value),share=$('s-yes').checked?true:$('s-no').checked?false:null,p_code=$('code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(!host&&p_code.length!==6)return fail('Koden har 6 tegn.','code');
+  if(!p_nick)return fail(MPERR.nick,'nick');
+  if(share===null)return fail('Velg om du vil vise de andre hvor du finner artene.','s-yes');
+  if(state.mp&&state.mp.ops.length)return fail('Funn fra forrige jakt er ikke sendt ennå. Vent til du har dekning.');
+  state.nick=p_nick;state.share=share;if(host)state.radius=radius;save();
+  $('go').disabled=true;
+  try{
+    let token;
+    if(host){
+      $('go').textContent='Finner posisjonen din';
+      let p;
+      try{p=await position()}catch(e){return fail((WHY[e.code]||'Nettleseren gir ikke tilgang til posisjon her.')+' Spillederen må ha posisjon for å lage området.')}
+      if(p.acc>radius)return fail(`Posisjonen er for unøyaktig (${dist(p.acc)}) for et så lite område. Prøv igjen ute, eller velg et større område.`);
+      $('go').textContent='Lager jakten';
+      token=await rpc('mp_create',{p_nick,p_share:share,p_place:clean($('place').value),p_minutes:state.mins,p_r:radius,p_lat:p.lat,p_lon:p.lon});
+    }else{
+      $('go').textContent='Blir med';
+      token=await rpc('mp_join',{p_code,p_nick,p_share:share});
+    }
+    snap=null;fails=0;due=0;lastOk=0;moreFeed=false;$('code').value='';
+    state.mp={token,code:host?'':p_code,rid:null,host,share,skew:null,ops:[]};save();lobby();
+  }catch(e){fail(mpText(e))}
+  finally{$('go').disabled=false;$('go').textContent=GO()}
+}
+async function mpDo(fn,args,done){
+  const m=state.mp;if(!m)return false;
+  try{await rpc(fn,{p_token:m.token,...args})}catch(e){if(e.known&&(e.message==='gone'||e.message==='removed'))mpGone(mpText(e));else say(mpText(e));return false}
+  due=0;if(done)done();return true;
+}
+function mpLeave(){
+  mpDo('mp_leave',{},()=>{const r=state.race;state.mp=null;snap=null;save();if(r)finish(true);else home()});
+}
+function mpStop(){
+  if(state.mp&&state.mp.host)ask('Vil du avslutte jakten for alle?','Avslutt for alle',()=>mpDo('mp_end'));
+  else ask('Vil du forlate jakten? Artene dine blir stående i resultatet, men funnstedene slettes. Du kan ikke fortsette etterpå.','Forlat jakten',()=>{
+    if(state.mp&&state.mp.ops.length)return say('Noen funn er ikke sendt ennå. Prøv igjen når du har dekning.');
+    mpLeave()});
+}
+function mpClick(e){
+  const b=e.target.closest('button');if(!b||!snap)return;
+  if(b.dataset.kick){const id=b.dataset.kick;ask(`Vil du fjerne ${nick(id)}? Funnene deres i jakten slettes, og det kan ikke angres.`,'Fjern deltakeren',()=>mpDo('mp_kick',{p_player:id}));return}
+  const f=snap.finds.find(x=>x.p===b.dataset.p&&x.id===b.dataset.id);if(!f)return;
+  $('allnames').innerHTML=SPECIES.map(a=>`<option value="${esc(a[0])}">`).join('');
+  $('editt').textContent=`${nick(f.p)} registrerte ${f.name} ${hhmm(f.t-(state.mp?state.mp.skew:0))}.`;$('editn').value=f.name;$('edite').textContent='';
+  $('editf').onsubmit=async ev=>{
+    ev.preventDefault();const t=clean($('editn').value),a=INDEX.find(x=>x.n===t.toLowerCase());
+    if(!t)return;
+    if(!state.mp)return $('edite').textContent=MPERR.final;
+    try{await rpc('mp_fix',{p_token:state.mp.token,p_player:f.p,p_id:f.id,p_name:a?a.name:cap(t)});due=0;$('edit').close()}catch(err){$('edite').textContent=mpText(err)}
+  };
+  $('editdel').onclick=async()=>{$('edit').close();await mpDo('mp_delete',{p_id:f.id,p_player:f.p})};
+  $('edit').showModal();
+}
+// Lenken fra «Del lenke» har koden etter #.
+function invite(){
+  const c=/^#jakt=([A-Za-z0-9]{6})$/.exec(location.hash);if(!c)return;
+  history.replaceState(null,'',location.pathname+location.search);
+  if(!SERVER.url)return;
+  if(state.race||state.mp&&!state.mp.rid)return say('Du er allerede i en runde. Avslutt den før du blir med i en ny.');
+  state.mode='multi';home();$('r-join').checked=true;$('code').value=c[1].toUpperCase();modeInfo();$('nick').focus();
+}
+addEventListener('hashchange',invite);
+$('mpstand').onclick=$('mpfeed').onclick=$('lwho').onclick=mpClick;
+$('mpmore').onclick=()=>{moreFeed=true;mpDraw()};
+$('editno').onclick=()=>$('edit').close();
+$('lgo').onclick=async()=>{$('lgo').disabled=true;await mpDo('mp_start');$('lgo').disabled=false};
+$('lleave').onclick=()=>ask(state.mp&&state.mp.host?'Vil du avlyse jakten? Da mister alle plassen sin.':'Vil du forlate jakten?',state.mp&&state.mp.host?'Avlys jakten':'Forlat jakten',mpLeave);
+$('lshare').onclick=async()=>{
+  const url=location.href.split('#')[0]+'#jakt='+state.mp.code;
+  if(navigator.share)try{await navigator.share({title:'BirdRace',text:`Bli med på fuglejakt. Kode: ${state.mp.code}`,url});return}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);say('Lenken er kopiert')}catch{say('Nettleseren tillot ikke kopiering. Gi de andre koden.')}
+};
+
 async function locate(){
   if(asking||document.hidden||!state.race||!state.race.area)return;
   asking=true;const id=state.race.id;
@@ -743,16 +1023,16 @@ function finish(early){
   $('say').hidden=true;result(r);$('unit').focus();
 }
 function result(r){
-  shown=r;const n=r.seen.length;
+  shown=r;const n=r.seen.filter(s=>!s.late).length;
   $('num').textContent=scored(r)?total(r):n;$('unit').textContent=scored(r)?'poeng':n===1?'art':'arter';
-  $('sum').textContent=[scored(r)&&arter(n),r.place,day(r.start),dur((r.stopped||r.end)-r.start),r.mode==='free'&&'fri modus',r.mode==='single'&&(r.area?'radius '+dist(r.area.r).replace(',0',''):'uten områdekontroll')].filter(Boolean).join(', ');
+  $('sum').textContent=[scored(r)&&arter(n),r.place,day(r.start),dur((r.stopped||r.end)-r.start),r.mode==='free'&&'fri modus',r.rank&&`nr. ${r.rank} av ${r.of}`,r.mode==='single'&&(r.area?'radius '+dist(r.area.r).replace(',0',''):'uten områdekontroll')].filter(Boolean).join(', ');
   $('list').innerHTML=rows(r)||'<li class="dim">Ingen arter ble registrert.</li>';
-  show('done');
+  show('done');mpDraw();
 }
 
 function begin(area){
   const free=state.mode==='free',t=Date.now();
-  state.race={id:newId(),mode:state.mode,place:clean($('place').value),start:t,end:free?null:t+state.mins*6e4,area,seen:[]};
+  state.race={id:newId(),mode:free?'free':'single',place:clean($('place').value),start:t,end:free?null:t+state.mins*6e4,area,seen:[]};
   save();play();
 }
 const WHY={1:'Nettleseren fikk ikke lov til å bruke posisjonen din. Du kan tillate det i innstillingene for siden og prøve igjen.',2:'Fant ikke posisjonen din. Prøv igjen ute eller nær et vindu.',3:'Det tok for lang tid å finne posisjonen din. Prøv igjen ute eller nær et vindu.'};
@@ -760,21 +1040,23 @@ $('setup').onsubmit=async e=>{
   e.preventDefault();
   if($('go').disabled)return;
   const val=n=>+document.querySelector(`[name=${n}]:checked`).value;
-  state.mode=$('m-free').checked?'free':'single';state.mins=val('t');state.radius=val('a');
-  $('nopos').hidden=true;
+  state.mode=mode();state.mins=val('t');
+  $('nopos').hidden=$('formerr').hidden=true;
+  if(state.mode==='multi')return enter(val('a'));
+  state.radius=val('a');
   if(state.mode==='free'||!state.radius)return begin(null);
   const r=state.radius;
   $('go').disabled=true;$('go').textContent='Finner posisjonen din';
   let p,why;
   try{p=await position();if(p.acc>r)why=`Posisjonen er for unøyaktig (${dist(p.acc)}) for et så lite område. Prøv igjen ute, eller velg et større område.`}
   catch(err){why=WHY[err.code]||'Nettleseren gir ikke tilgang til posisjon her.'}
-  $('go').disabled=false;$('go').textContent='Start';
+  $('go').disabled=false;$('go').textContent=GO();
   if(state.race)return;
   if(why){$('noposwhy').textContent=why;$('nopos').hidden=false;$('without').focus();return}
   begin({r,lat:p.lat,lon:p.lon});setFix(p);
 };
 $('without').onclick=()=>begin(null);
-$('modes').onchange=modeInfo;
+$('modes').onchange=$('who').onchange=modeInfo;
 $('mapall').onclick=()=>{setFollow(false);const b=edge.getBounds();map.fitBounds(fix?b.extend([fix.lat,fix.lon]):b,{padding:[12,12]})};
 $('mapme').onclick=()=>{setFollow(!follow);if(follow&&fix)map.setView([fix.lat,fix.lon],Math.max(map.getZoom(),15));};
 $('maphide').onclick=()=>{state.map=false;save();mapStart();$('mapshow').focus()};
@@ -787,10 +1069,10 @@ $('seen').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   const s=state.race.seen.find(x=>x.id===b.dataset.id),i=state.race.seen.indexOf(s);
   remove(s.id);
-  if(state.race)say(s.name+' er fjernet',()=>{if(state.race&&!over()&&!state.race.seen.some(x=>x.name===s.name)){state.race.seen.splice(i,0,s);save();draw()}});
+  if(state.race)say(s.name+' er fjernet',()=>{if(state.race&&!over()&&!state.race.seen.some(x=>x.name===s.name)){const n={...s,id:newId()};state.race.seen.splice(i,0,n);mpLog(n);save();draw()}});
 };
 $('say').lastChild.onclick=()=>{$('say').hidden=true;if(undo)undo()};
-$('stop').onclick=()=>ask(state.race.end?'Vil du avslutte runden før tiden er ute?':'Vil du avslutte runden?','Avslutt runden',()=>{if(!over())finish(true)});
+$('stop').onclick=()=>state.race.mode==='multi'?mpStop():ask(state.race.end?'Vil du avslutte runden før tiden er ute?':'Vil du avslutte runden?','Avslutt runden',()=>{if(!over())finish(true)});
 $('yes').onclick=()=>{$('ask').close();onYes()};
 $('no').onclick=()=>$('ask').close();
 $('again').onclick=$('back').onclick=$('back2').onclick=home;
@@ -805,12 +1087,14 @@ $('copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(text);say('Resultatet er kopiert')}catch{say('Nettleseren tillot ikke kopiering')}
 };
 // Samme spill åpent i to faner: hold dem like.
-addEventListener('storage',e=>{if(e.key!==KEY)return;try{load()}catch{return}const was=shown;state.race?(($('play').hidden)?play():draw()):!$('stats').hidden?stats():was&&state.history.some(r=>r.id===was.id)?0:home()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();locate()}watch()});
+addEventListener('storage',e=>{if(e.key!==KEY)return;try{load()}catch{return}const was=shown;state.mp&&!state.race&&!state.mp.rid?lobby():state.race?(($('play').hidden)?play():draw()):!$('stats').hidden?stats():was&&state.history.some(r=>r.id===was.id)?0:home()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){due=0;tick();locate()}watch()});
 setInterval(tick,250);
+setInterval(sync,500);
 setInterval(locate,20000);
 try{load()}catch{$('nosave').hidden=false}
-state.race?play():home();
+state.race?play():state.mp&&!state.mp.rid?lobby():home();
+invite();
 }
 </script>
 </body>

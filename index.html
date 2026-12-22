@@ -529,7 +529,7 @@ const SCORING='poeng';
 const OWN_POINTS=1;
 // Flerspiller. Nøkkelen er den offentlige («publishable») og kan stå her. Tilgangen styres i supabase/oppsett.sql.
 // Er adressen tom, er flerspiller slått av.
-const SERVER={url:'',key:''};
+const SERVER={url:'https://cbnlmbvekkdahzulphsr.supabase.co',key:'sb_publishable_cnBZaJ3-dlGRaWLQQk4vtQ_Qu2qY61d'};
 // Får aldri vist sted i flerspiller: vedlegg 1 i Miljødirektoratets veileder M-606. Serveren har samme liste.
 const SENSITIVE=new Set(['Brushane','Dobbeltbekkasin','Dverggås','Fiskeørn','Havørn','Hortulan','Hubro','Hønsehauk','Jaktfalk','Kongeørn','Lappfiskand','Lappugle','Lerkefalk','Myrhauk','Sivhauk','Slagugle','Snøugle','Sædgås','Vandrefalk','Vepsevåk','Vierspurv']);
 const KEY='birdrace.v1';
@@ -827,8 +827,9 @@ async function sync(){
     const t0=Date.now(),s=await rpc('mp_state',{p_token:m.token,p_rev:snap&&snap.token===m.token?snap.rev:null}),t1=Date.now();
     if(!same())return;
     fails=0;lastOk=t1;due=t1+(state.race||state.mp.rid?POLL:2000);
-    const skew=s.now-(t0+t1)/2;
-    if(state.mp.skew==null||Math.abs(skew-state.mp.skew)>1500)state.mp.skew=skew;
+    // Målingen med kortest svartid er mest nøyaktig. En dårligere brukes bare når klokken må være endret.
+    const skew=s.now-(t0+t1)/2,rtt=t1-t0,m2=state.mp;
+    if(m2.skew==null||rtt<m2.rtt||Math.abs(skew-m2.skew)>(rtt+m2.rtt)/2+100){m2.skew=skew;m2.rtt=rtt}
     if(s.id)snap={...s,token:m.token};else{snap.now=s.now;snap.final=s.final}
     snap.skew=state.mp.skew;mpApply();
   }catch(e){

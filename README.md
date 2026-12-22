@@ -1,6 +1,6 @@
 # BirdRace i nettleseren
 
-Spill på https://tyrenian.github.io/birdrace/, eller åpne `index.html` på PC-en. Hele spillet er denne ene filen: ingen installasjon, konto eller server.
+Spill på https://tyrenian.github.io/birdrace/, eller åpne `index.html` på PC-en. Mappen `leaflet` må ligge ved siden av `index.html` for at kartet skal vises. Spillet trenger ingen installasjon, konto eller egen server.
 
 ## Moduser
 
@@ -27,7 +27,14 @@ Du kan se eller høre fuglen, og hver art teller én gang.
 - Du kan ikke registrere når du sikkert er utenfor området. Er posisjonen unøyaktig, kommer tvilen deg til gode.
 - Er posisjonen ukjent, kan du registrere, men arten merkes «Posisjon ikke bekreftet».
 - Er posisjon avslått, kan du spille uten områdekontroll. Resultatet viser det.
-- Posisjonen sendes ikke noe sted, og koordinatene slettes når runden er ferdig.
+- Spillet sender ikke posisjonen din noe sted, og koordinatene slettes når runden er ferdig. Kartbildene hentes fra Kartverket, som dermed kan se omtrent hvilket område du er i. Med «Skjul kart» hentes de ikke.
+
+## Kart
+
+- Kartet vises når du spiller med område. Sirkelen er grensen, og punktet er deg. Skyggen rundt punktet viser hvor usikker posisjonen er.
+- Grensen blir rød når du er utenfor.
+- Uten dekning mangler kartbildet, men grensen og punktet vises fortsatt.
+- Kart: © Kartverket, gråtonekart, CC BY 4.0. Kartvisning: Leaflet 1.9.4 (se `leaflet/LICENSE`).
 
 ## Statistikk, toppliste og sikkerhetskopi
 

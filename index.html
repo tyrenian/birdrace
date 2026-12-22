@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>BirdRace</title>
+<meta name="claude:search" content="Et enkelt nettleserspill for fuglekikking på tid. Spilleren velger fri modus eller en runde med varighet og område, registrerer fuglearter, og får poeng etter hvor sjeldne artene er. Statistikk, toppliste og sikkerhetskopi følger med. Rent og enkelt design med stor nedtelling. Birding, birdrace, big day.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141614);--ink:light-dark(#161816,#eef0ec);--dim:light-dark(#5d635d,#a3aaa2);--line:light-dark(#dfe3de,#333833);--soft:light-dark(#f3f5f2,#1f231f);--go:light-dark(#1f6b45,#7fcf9f);--on:light-dark(#fff,#0d1a12);--warn:light-dark(#a8321f,#ff9c86)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:auto;padding:24px 16px 64px}
+h1{font-size:40px;line-height:1.05;letter-spacing:-.02em;margin:16px 0 8px}
+h2{font-size:17px;margin:32px 0 8px}
+p{margin:0 0 16px}
+.dim{color:var(--dim)}
+button,input{font:inherit;color:inherit;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:10px 16px}
+button{cursor:pointer}
+button:hover{background:var(--soft)}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+input[type=text],input[type=search]{width:100%}
+.main{width:100%;background:var(--go);color:var(--on);border-color:var(--go);font-weight:600;font-size:19px;min-height:58px}
+.main:hover{background:var(--go);filter:brightness(1.08)}
+fieldset{border:0;padding:0;margin:24px 0}
+legend,.lab{font-weight:600;padding:0;margin-bottom:8px;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{position:relative}
+.chips input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.chips span{display:block;padding:11px 16px;border:1px solid var(--line);border-radius:10px}
+.chips input:checked+span{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips input:focus-visible+span{outline:3px solid var(--go);outline-offset:2px}
+.chips input:disabled+span{color:var(--dim);border-style:dashed}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+#clock{font-size:clamp(60px,20vw,112px);line-height:1;font-weight:650;letter-spacing:-.04em;font-variant-numeric:tabular-nums;margin:16px 0 12px}
+#clock.low{color:var(--warn)}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:24px}
+.bar i{display:block;height:100%;background:var(--go)}
+dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:24px 0}dl div{display:flex;flex-direction:column-reverse}dt{color:var(--dim)}dd{margin:0;font-size:clamp(36px,11vw,56px);line-height:1;font-weight:650;letter-spacing:-.03em}
+ol{list-style:none;margin:8px 0 0;padding:0}#top b{width:1.5em;color:var(--dim)}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line);min-height:56px}
+li>div{flex:1;padding:6px 0;overflow-wrap:anywhere}
+li small,li time{color:var(--dim);font-size:14px}
+li small{display:block;font-style:italic;line-height:1.3}
+#hits{margin-top:8px}
+#hits button,#old button{width:100%;text-align:left;border:0;border-radius:0;padding:8px 4px;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:56px}
+#hits button:disabled{cursor:default;color:var(--dim);background:none}
+#hits small{display:block;color:var(--dim);font-style:italic;font-size:14px;line-height:1.3}
+#hits li:first-child button:not(:disabled){background:var(--soft)}
+.x{border:0;padding:0 12px;color:var(--dim)}
+#pos{margin:0 0 20px}#pos.out{color:var(--warn);font-weight:600}
+#num{font-size:clamp(88px,28vw,144px);line-height:.95;font-weight:650;letter-spacing:-.04em;margin:16px 0 4px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.row .main{flex:1 1 200px;width:auto}
+#say{position:fixed;left:16px;right:16px;bottom:16px;max-width:528px;margin:auto;background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 6px 6px 16px;display:flex;align-items:center;justify-content:space-between;min-height:56px}
+#say button{background:none;border:0;font-weight:600;text-decoration:underline}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:24px;max-width:min(400px,calc(100vw - 32px))}
+dialog::backdrop{background:#0008}
+.note{border:1px solid var(--warn);border-radius:10px;padding:12px 16px}
+</style>
+</head>
+<body>
+<main>
+<p class="note" id="nosave" hidden>Nettleseren tillater ikke lagring her. Spillet virker, men forsvinner hvis siden lukkes.</p>
+
+<section id="home">
+  <h1>BirdRace</h1>
+  <p class="dim">Finn så mange fuglearter du klarer. Du kan se dem eller høre dem, og hver art teller én gang.</p>
+  <form id="setup">
+    <fieldset><legend>Modus</legend><div class="chips" id="modes">
+      <label><input type="radio" name="mode" id="m-single" value="single"><span>Én spiller</span></label>
+      <label><input type="radio" name="mode" id="m-free" value="free"><span>Fri modus</span></label>
+      <label><input type="radio" name="mode" id="m-multi" disabled><span>Flerspiller kommer</span></label>
+    </div><p class="dim" id="about" style="margin:12px 0 0"></p></fieldset>
+    <div id="rules">
+      <fieldset><legend>Hvor lenge?</legend><div class="chips" id="times"></div></fieldset>
+      <fieldset><legend>Hvor stort område?</legend><div class="chips" id="areas"></div><p class="dim" style="margin:12px 0 0">Området er en sirkel rundt stedet der du trykker Start.</p></fieldset>
+    </div>
+    <label class="lab" for="place">Hvor? <span class="dim" style="font-weight:400">(valgfritt)</span></label>
+    <input type="text" id="place" maxlength="60" autocomplete="off" placeholder="For eksempel et sted eller område">
+    <p></p>
+    <button class="main" id="go">Start</button>
+    <div class="note" id="nopos" style="margin-top:16px" hidden><p id="noposwhy"></p><button type="button" id="without">Spill uten områdekontroll</button></div>
+  </form>
+  <div id="oldbox" hidden><h2>Tidligere runder</h2><ul id="old"></ul></div>
+  <div class="row"><button id="tostats">Statistikk og toppliste</button></div>
+</section>
+
+<section id="play" hidden>
+  <div class="top"><strong id="where"></strong><button id="stop">Avslutt</button></div>
+  <div id="clock" role="timer"></div>
+  <div class="bar" id="barbox"><i id="left"></i></div>
+  <p id="pos" role="status"></p>
+  <label class="lab" for="q">Hvilken fugl så eller hørte du?</label>
+  <input type="search" id="q" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Skriv de første bokstavene">
+  <ul id="hits"></ul>
+  <div id="quick"><h2>Vanlige arter</h2><div class="chips" id="common"></div></div>
+  <h2 id="count"></h2>
+  <ul id="seen"></ul>
+</section>
+
+<section id="done" hidden>
+  <div id="num"></div>
+  <h1 id="unit" tabindex="-1" style="margin-top:0;outline:0"></h1>
+  <p class="dim" id="sum"></p>
+  <div class="row"><button class="main" id="again">Ny runde</button><button id="copy">Kopier resultat</button></div>
+  <h2>Artene dine</h2>
+  <ul id="list"></ul>
+  <div class="row"><button id="back">Til forsiden</button><button id="del">Slett runden</button></div>
+</section>
+
+<section id="stats" hidden>
+  <div class="top"><h1 id="statsh" tabindex="-1" style="outline:0">Statistikk</h1><button id="back2">Tilbake</button></div>
+  <dl id="figs"></dl>
+  <h2>Toppliste</h2>
+  <p class="dim">Dine beste runder for én spiller. Bare runder med lik varighet sammenlignes.</p>
+  <div class="chips" id="topt"></div>
+  <ol id="top"></ol>
+  <h2>Artslisten din</h2>
+  <ul id="life"></ul>
+  <h2>Sikkerhetskopi</h2>
+  <p class="dim">Alt lagres bare i denne nettleseren. Ta en kopi hvis du vil være trygg eller flytte rundene til en annen enhet.</p>
+  <div class="row" style="margin-top:0"><button id="exp">Lagre kopi</button><button id="imp">Hent inn kopi</button></div>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</section>
+</main>
+<div id="say" role="status" hidden><span></span><button>Angre</button></div>
+<dialog id="ask"><p id="askt"></p><div class="row"><button class="main" id="yes"></button><button id="no">Tilbake</button></div></dialog>
+
+<script>
+{
+// [norsk navn, vitenskapelig navn, poeng, eventuelt andre søkeord]
+const SPECIES=[
+["Aftenfalk", "Falco vespertinus", 10],
+["Alaskasnipe", "Calidris melanotos", 10],
+["Alke", "Alca torda", 7],
+["Alkekonge", "Alle alle", 10],
+["Avosett", "Recurvirostra avosetta", 10],
+["Bergand", "Aythya marila", 8],
+["Bergirisk", "Linaria flavirostris", 7],
+["Bieter", "Merops apiaster", 10],
+["Bjørkefink", "Fringilla montifringilla", 3],
+["Blåmeis", "Cyanistes caeruleus", 1],
+["Blåråke", "Coracias garrulus", 10],
+["Blåstjert", "Tarsiger cyanurus", 10],
+["Blåstrupe", "Luscinia svecica", 7],
+["Bokfink", "Fringilla coelebs", 1],
+["Boltit", "Charadrius morinellus", 10],
+["Borealvarsler", "Lanius borealis", 10],
+["Brilleand", "Melanitta perspicillata", 10],
+["Brunnakke", "Mareca penelope", 3],
+["Brunsisik", "Acanthis cabaret", 7],
+["Brushane", "Calidris pugnax", 6],
+["Busksanger", "Acrocephalus dumetorum", 10],
+["Buskskvett", "Saxicola rubetra", 6],
+["Bydue", "Columba livia", 1, "klippedue"],
+["Båndkorsnebb", "Loxia leucoptera", 10],
+["Bøksanger", "Phylloscopus sibilatrix", 10],
+["Damsnipe", "Tringa stagnatilis", 10],
+["Dobbeltbekkasin", "Gallinago media", 10],
+["Dompap", "Pyrrhula pyrrhula", 1],
+["Duetrost", "Turdus viscivorus", 6],
+["Dvergdykker", "Tachybaptus ruficollis", 8],
+["Dvergfalk", "Falco columbarius", 8],
+["Dvergfluesnapper", "Ficedula parva", 10],
+["Dverggås", "Anser erythropus", 10],
+["Dverglo", "Charadrius dubius", 9],
+["Dvergmåke", "Hydrocoloeus minutus", 10],
+["Dvergrørdrum", "Ixobrychus minutus", 10],
+["Dvergsnipe", "Calidris minuta", 9],
+["Dvergspett", "Dryobates minor", 7],
+["Dvergspurv", "Emberiza pusilla", 10],
+["Dvergsvane", "Cygnus columbianus", 10],
+["Dvergterne", "Sternula albifrons", 10],
+["Egretthegre", "Ardea alba", 10],
+["Elvesanger", "Locustella fluviatilis", 10],
+["Enghauk", "Circus pygargus", 10],
+["Enkeltbekkasin", "Gallinago gallinago", 4],
+["Fasan", "Phasianus colchicus", 10],
+["Fiskemåke", "Larus canus", 1],
+["Fiskeørn", "Pandion haliaetus", 7],
+["Fjellerke", "Eremophila alpestris", 10],
+["Fjelljo", "Stercorarius longicaudus", 10],
+["Fjellmyrløper", "Calidris falcinellus", 10],
+["Fjellrype", "Lagopus muta", 10],
+["Fjellvåk", "Buteo lagopus", 7],
+["Fjæreplytt", "Calidris maritima", 7],
+["Flaggspett", "Dendrocopos major", 1],
+["Fossekall", "Cinclus cinclus", 6],
+["Fuglekonge", "Regulus regulus", 4],
+["Furukorsnebb", "Loxia pytyopsittacus", 9],
+["Gjerdesmett", "Troglodytes troglodytes", 2],
+["Gjøk", "Cuculus canorus", 6],
+["Glente", "Milvus milvus", 10],
+["Gluttsnipe", "Tringa nebularia", 4],
+["Grankorsnebb", "Loxia curvirostra", 6],
+["Granmeis", "Poecile montanus", 3],
+["Gransanger", "Phylloscopus collybita", 2],
+["Gravand", "Tadorna tadorna", 4],
+["Gresshoppesanger", "Locustella naevia", 10],
+["Gråfluesnapper", "Muscicapa striata", 6],
+["Grågås", "Anser anser", 1],
+["Gråhegre", "Ardea cinerea", 1],
+["Grålire", "Ardenna grisea", 10],
+["Gråmåke", "Larus argentatus", 1],
+["Gråsisik", "Acanthis flammea", 3],
+["Gråspett", "Picus canus", 8],
+["Gråspurv", "Passer domesticus", 1],
+["Gråstrupedykker", "Podiceps grisegena", 10],
+["Gråtrost", "Turdus pilaris", 1],
+["Grønlandsmåke", "Larus glaucoides", 10],
+["Grønnfink", "Chloris chloris", 1],
+["Grønnsisik", "Spinus spinus", 2],
+["Grønnspett", "Picus viridis", 5],
+["Grønnstilk", "Tringa glareola", 6],
+["Gulbeinmåke", "Larus michahellis", 10],
+["Gulbrynsanger", "Phylloscopus inornatus", 10],
+["Gulerle", "Motacilla flava", 6],
+["Gulirisk", "Serinus serinus", 10],
+["Gulnebblom", "Gavia adamsii", 10],
+["Gulsanger", "Hippolais icterina", 8],
+["Gulspurv", "Emberiza citrinella", 1],
+["Hagesanger", "Sylvia borin", 6],
+["Harlekinand", "Histrionicus histrionicus", 10],
+["Hauksanger", "Curruca nisoria", 10],
+["Haukugle", "Surnia ulula", 9],
+["Havelle", "Clangula hyemalis", 4],
+["Havhest", "Fulmarus glacialis", 10],
+["Havlire", "Puffinus puffinus", 10],
+["Havsule", "Morus bassanus", 6],
+["Havsvale", "Hydrobates pelagicus", 10],
+["Havørn", "Haliaeetus albicilla", 3],
+["Heilo", "Pluvialis apricaria", 4],
+["Heipiplerke", "Anthus pratensis", 2],
+["Hettemåke", "Chroicocephalus ridibundus", 2],
+["Horndykker", "Podiceps auritus", 5],
+["Hornugle", "Asio otus", 10],
+["Hortulan", "Emberiza hortulana", 10],
+["Hubro", "Bubo bubo", 10],
+["Hvitbrystlo", "Charadrius alexandrinus", 10],
+["Hvitkinngås", "Branta leucopsis", 5],
+["Hvitryggspett", "Dendrocopos leucotos", 10],
+["Hærfugl", "Upupa epops", 10],
+["Hønsehauk", "Accipiter gentilis", 7],
+["Isfugl", "Alcedo atthis", 10],
+["Islom", "Gavia immer", 7],
+["Ismåke", "Pagophila eburnea", 10],
+["Jaktfalk", "Falco rusticolus", 10],
+["Jernspurv", "Prunella modularis", 4],
+["Jerpe", "Tetrastes bonasia", 10],
+["Jordugle", "Asio flammeus", 10],
+["Kaie", "Coloeus monedula", 3],
+["Kanadagås", "Branta canadensis", 4],
+["Kaspimåke", "Larus cachinnans", 10],
+["Kattugle", "Strix aluco", 6],
+["Kirkeugle", "Athene noctua", 10],
+["Kjernebiter", "Coccothraustes coccothraustes", 5],
+["Kjøttmeis", "Parus major", 1],
+["Knekkand", "Spatula querquedula", 10],
+["Knoppsvane", "Cygnus olor", 2],
+["Kongeørn", "Aquila chrysaetos", 9],
+["Konglebit", "Pinicola enucleator", 10],
+["Kornkråke", "Corvus frugilegus", 7],
+["Kornspurv", "Emberiza calandra", 10],
+["Kortklotrekryper", "Certhia brachydactyla", 10],
+["Kortnebbgås", "Anser brachyrhynchus", 5],
+["Krikkand", "Anas crecca", 2],
+["Krykkje", "Rissa tridactyla", 6],
+["Kråke", "Corvus cornix", 1],
+["Kuhegre", "Bubulcus ibis", 10],
+["Kvartbekkasin", "Lymnocryptes minimus", 10],
+["Kvinand", "Bucephala clangula", 1],
+["Laksand", "Mergus merganser", 3],
+["Lappfiskand", "Mergellus albellus", 9],
+["Lappiplerke", "Anthus cervinus", 10],
+["Lappmeis", "Poecile cinctus", 10],
+["Lappsanger", "Phylloscopus borealis", 10],
+["Lappspove", "Limosa lapponica", 7],
+["Lappspurv", "Calcarius lapponicus", 10],
+["Lappugle", "Strix nebulosa", 10],
+["Lavskrike", "Perisoreus infaustus", 10],
+["Lerkefalk", "Falco subbuteo", 10],
+["Linerle", "Motacilla alba", 1],
+["Lirype", "Lagopus lagopus", 4],
+["Lomvi", "Uria aalge", 6],
+["Lunde", "Fratercula arctica", 10],
+["Låvesvale", "Hirundo rustica", 2],
+["Løvmeis", "Poecile palustris", 6],
+["Løvsanger", "Phylloscopus trochilus", 2],
+["Makrellterne", "Sterna hirundo", 5],
+["Mandarinand", "Aix galericulata", 10],
+["Munk", "Sylvia atricapilla", 3],
+["Musvåk", "Buteo buteo", 3],
+["Myrhauk", "Circus cyaneus", 8],
+["Myrrikse", "Porzana porzana", 10],
+["Myrsanger", "Acrocephalus palustris", 8],
+["Myrsnipe", "Calidris alpina", 4],
+["Måltrost", "Turdus philomelos", 3],
+["Møller", "Curruca curruca", 6],
+["Nattergal", "Luscinia luscinia", 10],
+["Natthegre", "Nycticorax nycticorax", 10],
+["Nattravn", "Caprimulgus europaeus", 10],
+["Niland", "Alopochen aegyptiaca", 10],
+["Nøttekråke", "Nucifraga caryocatactes", 7],
+["Nøtteskrike", "Garrulus glandarius", 3],
+["Orrfugl", "Lyrurus tetrix", 7],
+["Perleugle", "Aegolius funereus", 10],
+["Pilfink", "Passer montanus", 2],
+["Pirol", "Oriolus oriolus", 10],
+["Polarjo", "Stercorarius pomarinus", 10],
+["Polarlomvi", "Uria lomvia", 10],
+["Polarmåke", "Larus hyperboreus", 10],
+["Polarsisik", "Acanthis hornemanni", 10],
+["Polarsnipe", "Calidris canutus", 8],
+["Polarsvømmesnipe", "Phalaropus fulicarius", 10],
+["Praktærfugl", "Somateria spectabilis", 10],
+["Purpurhegre", "Ardea purpurea", 10],
+["Rapphøne", "Perdix perdix", 10],
+["Ravn", "Corvus corax", 2],
+["Ringand", "Aythya collaris", 10],
+["Ringdue", "Columba palumbus", 1],
+["Ringgås", "Branta bernicla", 10],
+["Ringtrost", "Turdus torquatus", 7],
+["Rosenfink", "Carpodacus erythrinus", 10],
+["Rosenstær", "Pastor roseus", 10],
+["Rovterne", "Hydroprogne caspia", 10],
+["Rugde", "Scolopax rusticola", 6],
+["Rustand", "Tadorna ferruginea", 10],
+["Rødhodeand", "Netta rufina", 10],
+["Rødnebbterne", "Sterna paradisaea", 7],
+["Rødstilk", "Tringa totanus", 3],
+["Rødstjert", "Phoenicurus phoenicurus", 7],
+["Rødstrupe", "Erithacus rubecula", 1],
+["Rødtoppfuglekonge", "Regulus ignicapilla", 10],
+["Rødvingetrost", "Turdus iliacus", 2],
+["Rørdrum", "Botaurus stellaris", 10],
+["Rørsanger", "Acrocephalus scirpaceus", 8],
+["Sabinemåke", "Xema sabini", 10],
+["Sandlo", "Charadrius hiaticula", 3],
+["Sandløper", "Calidris alba", 9],
+["Sandsvale", "Riparia riparia", 6],
+["Sanglerke", "Alauda arvensis", 3],
+["Sangsvane", "Cygnus cygnus", 2],
+["Sidensvans", "Bombycilla garrulus", 6],
+["Siland", "Mergus serrator", 1],
+["Sildemåke", "Larus fuscus", 3],
+["Silkehegre", "Egretta garzetta", 10],
+["Sitronerle", "Motacilla citreola", 10],
+["Sivhauk", "Circus aeruginosus", 7],
+["Sivhøne", "Gallinula chloropus", 8],
+["Sivsanger", "Acrocephalus schoenobaenus", 7],
+["Sivspurv", "Emberiza schoeniclus", 3],
+["Sjøorre", "Melanitta fusca", 4],
+["Skjeand", "Spatula clypeata", 8],
+["Skjeggmeis", "Panurus biarmicus", 10],
+["Skjestork", "Platalea leucorodia", 10],
+["Skjære", "Pica pica", 1],
+["Skjærpiplerke", "Anthus petrosus", 4],
+["Skogdue", "Columba oenas", 8],
+["Skogsnipe", "Tringa ochropus", 6],
+["Slagugle", "Strix uralensis", 10],
+["Smålom", "Gavia stellata", 4],
+["Småspove", "Numenius phaeopus", 7],
+["Snadderand", "Mareca strepera", 9],
+["Snøgås", "Anser caerulescens", 10],
+["Snøspurv", "Plectrophenax nivalis", 8],
+["Snøugle", "Bubo scandiacus", 10],
+["Sothøne", "Fulica atra", 6],
+["Sotsnipe", "Tringa erythropus", 10],
+["Spettmeis", "Sitta europaea", 1],
+["Splitterne", "Thalasseus sandvicensis", 10],
+["Spurvehauk", "Accipiter nisus", 3],
+["Spurveugle", "Glaucidium passerinum", 10],
+["Steinskvett", "Oenanthe oenanthe", 3],
+["Steinvender", "Arenaria interpres", 8],
+["Stellerand", "Polysticta stelleri", 10],
+["Steppehauk", "Circus macrourus", 10],
+["Stillits", "Carduelis carduelis", 3],
+["Stivhaleand", "Oxyura jamaicensis", 10],
+["Stjertand", "Anas acuta", 7],
+["Stjertmeis", "Aegithalos caudatus", 7],
+["Stokkand", "Anas platyrhynchos", 1],
+["Storfugl", "Tetrao urogallus", 10],
+["Storjo", "Stercorarius skua", 10],
+["Stork", "Ciconia ciconia", 10],
+["Storlom", "Gavia arctica", 5],
+["Stormsvale", "Hydrobates leucorhous", 10],
+["Storskarv", "Phalacrocorax carbo", 1],
+["Storskrikørn", "Clanga clanga", 10],
+["Storspove", "Numenius arquata", 3],
+["Strandsnipe", "Actitis hypoleucos", 3],
+["Stripegås", "Anser indicus", 10],
+["Stylteløper", "Himantopus himantopus", 10],
+["Stær", "Sturnus vulgaris", 1],
+["Sumprikse", "Zapornia parva", 10],
+["Sumpsanger", "Locustella luscinioides", 10],
+["Svartand", "Melanitta nigra", 4],
+["Svartbak", "Larus marinus", 1],
+["Svartehavsmåke", "Ichthyaetus melanocephalus", 10],
+["Svartglente", "Milvus migrans", 10],
+["Svarthalespove", "Limosa limosa", 9],
+["Svarthalsdykker", "Podiceps nigricollis", 10],
+["Svarthvit fluesnapper", "Ficedula hypoleuca", 5],
+["Svartkråke", "Corvus corone", 8],
+["Svartmeis", "Periparus ater", 3],
+["Svartrødstjert", "Phoenicurus ochruros", 10],
+["Svartspett", "Dryocopus martius", 6],
+["Svartstrupe", "Saxicola rubicola", 9],
+["Svartsvane", "Cygnus atratus", 10],
+["Svartterne", "Chlidonias niger", 10],
+["Svarttrost", "Turdus merula", 1],
+["Svømmesnipe", "Phalaropus lobatus", 10],
+["Sædgås", "Anser fabalis", 10],
+["Sørnattergal", "Luscinia megarhynchos", 10],
+["Taffeland", "Aythya ferina", 10],
+["Taksvale", "Delichon urbicum", 5],
+["Tartarpiplerke", "Anthus richardi", 10],
+["Teist", "Cepphus grylle", 5],
+["Temmincksnipe", "Calidris temminckii", 9],
+["Tereksnipe", "Xenus cinereus", 10],
+["Tjeld", "Haematopus ostralegus", 1],
+["Toppand", "Aythya fuligula", 2],
+["Toppdykker", "Podiceps cristatus", 5],
+["Topplerke", "Galerida cristata", 10],
+["Toppmeis", "Lophophanes cristatus", 6],
+["Toppskarv", "Gulosus aristotelis", 5, "småskarv"],
+["Tornirisk", "Linaria cannabina", 4],
+["Tornsanger", "Curruca communis", 5],
+["Tornskate", "Lanius collurio", 9],
+["Trane", "Grus grus", 4],
+["Trekryper", "Certhia familiaris", 5],
+["Trelerke", "Lullula arborea", 10],
+["Trepiplerke", "Anthus trivialis", 6],
+["Tretåspett", "Picoides tridactylus", 10],
+["Triel", "Burhinus oedicnemus", 10],
+["Trostesanger", "Acrocephalus arundinaceus", 10],
+["Tundragås", "Anser albifrons", 9],
+["Tundralo", "Pluvialis squatarola", 9],
+["Tundrasnipe", "Calidris ferruginea", 10],
+["Turteldue", "Streptopelia turtur", 10],
+["Tyrkerdue", "Streptopelia decaocto", 5],
+["Tyvjo", "Stercorarius parasiticus", 8],
+["Tårnfalk", "Falco tinnunculus", 5],
+["Tårnseiler", "Apus apus", 4],
+["Tårnugle", "Tyto alba", 10],
+["Vaktel", "Coturnix coturnix", 10],
+["Vandrefalk", "Falco peregrinus", 5],
+["Vannpiplerke", "Anthus spinoletta", 10],
+["Vannrikse", "Rallus aquaticus", 8],
+["Varsler", "Lanius excubitor", 8],
+["Vendehals", "Jynx torquilla", 8],
+["Vepsevåk", "Pernis apivorus", 10],
+["Vierspurv", "Emberiza rustica", 10],
+["Vintererle", "Motacilla cinerea", 5],
+["Vipe", "Vanellus vanellus", 3],
+["Åkerrikse", "Crex crex", 10],
+["Ærfugl", "Somateria mollissima", 1],
+["Østsanger", "Phylloscopus trochiloides", 10]
+];
+// Hurtigknapper, i den rekkefølgen de vises.
+const COMMON=['Kjøttmeis','Blåmeis','Skjære','Kråke','Gråspurv','Gråmåke','Stokkand','Svarttrost','Ringdue','Dompap','Grønnfink','Spettmeis','Pilfink','Kaie','Ravn','Bokfink','Linerle','Flaggspett','Gråtrost','Fiskemåke','Granmeis','Rødstrupe','Bydue','Gulspurv'];
+const TIMES=[[15,'15 min'],[30,'30 min'],[60,'1 time'],[120,'2 timer'],[240,'4 timer']];
+const AREAS=[[500,'500 m'],[1000,'1 km'],[2000,'2 km'],[5000,'5 km'],[0,'Uten kontroll']];
+// Hva som avgjør en runde for én spiller: 'poeng' eller 'arter'.
+const SCORING='poeng';
+// Arter som er skrevet inn for hånd.
+const OWN_POINTS=1;
+const KEY='birdrace.v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const clean=s=>s.trim().replace(/\s+/g,' ');
+const hhmm=t=>new Date(t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'});
+const day=t=>new Date(t).toLocaleDateString('nb-NO',{day:'numeric',month:'long',year:'numeric'});
+const arter=n=>n+(n===1?' art':' arter');
+const dur=ms=>{const m=Math.round(ms/6e4),h=Math.floor(m/60);return m<1?'under 1 min':[h&&h+' t',m%60&&m%60+' min'].filter(Boolean).join(' ')};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+
+// Lagring. En runde: {id, mode, place, start, end, area, stopped?, seen:[{id, name, sci, t, pts, unsure?}]}
+// end er null i fri modus. area er {r, lat, lon} eller null. Runder fra første versjon mangler mode og pts.
+let state={race:null,history:[],mins:60,mode:'single',radius:1000},shown=null,undo=null,sayT;
+function load(){
+  const raw=localStorage.getItem(KEY);
+  const s=raw?JSON.parse(raw):{};
+  state={race:s.race||null,history:Array.isArray(s.history)?s.history:[],mins:s.mins||60,mode:s.mode||'single',radius:s.radius??1000};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('nosave').hidden=true}catch{$('nosave').hidden=false}}
+
+function show(id){for(const s of['home','play','done','stats'])$(s).hidden=s!==id;scrollTo(0,0)}
+function say(text,fn){
+  clearTimeout(sayT);undo=fn||null;
+  $('say').firstChild.textContent=text;$('say').lastChild.hidden=!fn;$('say').hidden=false;
+  sayT=setTimeout(()=>$('say').hidden=true,5000);
+}
+let onYes;
+function ask(text,yes,fn){$('askt').textContent=text;$('yes').textContent=yes;onYes=fn;$('ask').showModal()}
+
+const poeng=n=>n+' poeng';
+const total=r=>r.seen.reduce((a,s)=>a+(s.pts||0),0);
+const scored=r=>r.mode==='single'&&SCORING==='poeng';
+const score=r=>scored(r)?poeng(total(r)):arter(r.seen.length);
+
+function modeInfo(){
+  const single=$('m-single').checked;
+  $('rules').hidden=!single;$('nopos').hidden=true;
+  $('about').textContent=single?(SCORING==='poeng'?'Du får 1 til 10 poeng per art. Sjeldne arter gir mest.':'Flest arter vinner.'):'Registrer arter i ditt eget tempo, uten tidsfrist, område eller poeng.';
+}
+function home(){
+  shown=null;
+  $('m-'+(state.mode==='free'?'free':'single')).checked=true;modeInfo();
+  $('areas').innerHTML=AREAS.map(([m,l])=>`<label><input type="radio" name="a" id="a${m}" value="${m}" ${m===state.radius?'checked':''}><span>${l}</span></label>`).join('');
+  $('times').innerHTML=TIMES.map(([m,l])=>`<label><input type="radio" name="t" id="t${m}" value="${m}" ${m===state.mins?'checked':''}><span>${l}</span></label>`).join('');
+  $('oldbox').hidden=!state.history.length;
+  $('old').innerHTML=state.history.map(r=>`<li><button data-id="${esc(r.id)}"><span>${esc(r.place||'Uten sted')}<br><span class="dim">${day(r.start)}</span></span><strong>${score(r)}</strong></button></li>`).join('');
+  show('home');
+}
+// Statistikken regnes ut fra de lagrede rundene hver gang, så den stemmer også etter sletting og henting av kopi.
+let topMins=null;
+const planned=r=>Math.round((r.end-r.start)/6e4);
+const minutes=m=>(TIMES.find(t=>t[0]===m)||[0,m+' min'])[1];
+function stats(){
+  shown=null;
+  const life=new Map();let n=0;
+  for(const r of state.history)for(const x of r.seen){
+    n++;const a=life.get(x.name);
+    if(a){a.n++;a.t=Math.min(a.t,x.t)}else life.set(x.name,{name:x.name,sci:x.sci,n:1,t:x.t});
+  }
+  $('figs').innerHTML=[[life.size,life.size===1?'art':'arter'],[n,'funn'],[state.history.length,state.history.length===1?'runde':'runder']].map(([v,l])=>`<div><dt>${l}</dt><dd>${v}</dd></div>`).join('');
+  $('life').innerHTML=[...life.values()].sort((a,b)=>a.name.localeCompare(b.name,'nb')).map(a=>`<li><div>${esc(a.name)}<small>${esc(a.sci||'')}</small></div><span class="dim">${a.n} funn, først ${day(a.t)}</span></li>`).join('')||'<li class="dim">Artene kommer hit når du har fullført en runde.</li>';
+  toplist();show('stats');
+}
+function toplist(){
+  const games=state.history.filter(r=>r.mode==='single'&&r.end),ms=[...new Set(games.map(planned))].sort((a,b)=>a-b);
+  if(!ms.includes(topMins))topMins=games.length?planned(games[0]):null;
+  $('topt').innerHTML=ms.map(m=>`<label><input type="radio" name="top" id="top${m}" value="${m}" ${m===topMins?'checked':''}><span>${minutes(m)}</span></label>`).join('');
+  const key=r=>scored(r)?[total(r),r.seen.length]:[r.seen.length,total(r)];
+  $('top').innerHTML=games.filter(r=>planned(r)===topMins).sort((a,b)=>key(b)[0]-key(a)[0]||key(b)[1]-key(a)[1]||a.start-b.start).slice(0,10).map((r,i)=>`<li><b>${i+1}</b><div>${esc(r.place||'Uten sted')}<br><span class="dim">${day(r.start)}, ${r.area?dist(r.area.r).replace(',0',''):'uten områdekontroll'}</span></div><strong>${score(r)}</strong></li>`).join('')||'<li class="dim">Fullfør en runde i modusen Én spiller for å komme på listen.</li>';
+}
+async function backup(){
+  const d=new Date(),name=`birdrace-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`,data=JSON.stringify({app:'birdrace',v:1,history:state.history},null,1);
+  if(window.claude&&claude.use){ // på Claude-lenken er vanlige nedlastinger sperret
+    try{const dl=await claude.use('downloads');if(!dl)throw 0;await dl.save({filename:name,data})}catch{say('Kopien ble ikke lagret')}
+    return;
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+}
+// Tar bare med felter spillet kjenner. Kaster feil hvis filen ikke er en gyldig kopi.
+function readBackup(text){
+  const o=JSON.parse(text),bad=()=>{throw new Error('ugyldig')};
+  const num=x=>typeof x==='number'&&isFinite(x)&&Math.abs(x)<8e15?x:bad(),str=x=>typeof x==='string'?x.slice(0,100):bad();
+  if(!o||o.app!=='birdrace'||!Array.isArray(o.history))bad();
+  return o.history.map(r=>{
+    const c={id:str(r.id),place:str(r.place||''),start:num(r.start),end:r.end==null?null:num(r.end),area:r.area?{r:num(r.area.r)}:null,seen:(Array.isArray(r.seen)?r.seen:bad()).map(s=>{
+      const x={id:str(s.id),name:str(s.name),sci:str(s.sci||''),t:num(s.t)};
+      if(s.pts!=null)x.pts=num(s.pts);if(s.unsure)x.unsure=true;return x})};
+    if(r.mode==='single'||r.mode==='free')c.mode=r.mode;
+    if(r.stopped!=null)c.stopped=num(r.stopped);else if(c.end==null)bad();
+    return c;
+  });
+}
+async function restore(file){
+  let list;
+  try{list=readBackup(await file.text())}catch{return say('Filen er ikke en gyldig BirdRace-kopi')}
+  const have=new Set(state.history.map(r=>r.id)),fresh=list.filter(r=>!have.has(r.id)&&have.add(r.id));
+  state.history=[...state.history,...fresh].sort((a,b)=>b.start-a.start);
+  save();stats();
+  say(fresh.length?`Hentet inn ${fresh.length} ${fresh.length===1?'runde':'runder'}`:'Alle rundene i kopien finnes her fra før');
+}
+function rows(r,del){
+  return r.seen.slice().reverse().map(s=>`<li><div>${esc(s.name)}<small>${esc(s.sci||'')}</small>${s.unsure?'<span class="dim">Posisjon ikke bekreftet</span>':''}</div>${scored(r)?`<strong>${s.pts||0} p</strong>`:''}<time>${hhmm(s.t)}</time>${del?`<button class="x" data-id="${esc(s.id)}" aria-label="Fjern ${esc(s.name)}">Fjern</button>`:''}</li>`).join('');
+}
+function play(){
+  $('where').textContent=state.race.place||'BirdRace';
+  $('q').value='';fix=null;draw();show('play');tick();locate();
+}
+function draw(){
+  const r=state.race,has=new Set(r.seen.map(s=>s.name));
+  $('count').textContent=r.seen.length?(scored(r)?poeng(total(r))+', ':'')+arter(r.seen.length):'Ingen arter ennå';
+  $('seen').innerHTML=rows(r,true);
+  $('common').innerHTML=COMMON.filter(n=>!has.has(n)).slice(0,8).map(n=>`<button data-n="${n}">${n}</button>`).join('');
+  search();
+}
+// «ae», «o» og «a» finner også æ, ø og å.
+const fold=s=>s.toLowerCase().replace(/æ/g,'ae').replace(/ø/g,'o').replace(/å/g,'a').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const INDEX=SPECIES.map(([name,sci,pts,more=''])=>({name,sci,pts,n:name.toLowerCase(),f:fold(name),all:fold(name+' '+more+' '+sci)}));
+function find(text){
+  const l=text.toLowerCase(),q=fold(text);
+  if(!q)return[];
+  const rank=a=>a.n===l?0:a.n.startsWith(l)?1:a.f.startsWith(q)?2:a.all.includes(' '+q)?3:a.all.includes(q)?4:9;
+  return INDEX.map(a=>[rank(a),a]).filter(x=>x[0]<9).sort((x,y)=>x[0]-y[0]||x[1].name.localeCompare(y[1].name,'nb')).map(x=>x[1]);
+}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+function search(){
+  const text=clean($('q').value),has=new Set(state.race.seen.map(s=>s.name));
+  $('quick').hidden=!!text;
+  if(!text){$('hits').innerHTML='';return}
+  const all=find(text),hits=all.slice(0,6);
+  let html=hits.map(a=>`<li><button data-n="${esc(a.name)}" ${has.has(a.name)?'disabled':''}><span>${esc(a.name)}<small>${esc(a.sci)}</small></span><span>${has.has(a.name)?'Registrert':scored(state.race)?poeng(a.pts):'Legg til'}</span></button></li>`).join('');
+  const own=cap(text);
+  if(!all.length)html=`<li><button data-own="1" data-n="${esc(own)}" ${has.has(own)?'disabled':''}><span>${esc(own)}<small>Ikke i artslisten${scored(state.race)?', gir '+poeng(OWN_POINTS):''}</small></span><span>${has.has(own)?'Registrert':'Legg til likevel'}</span></button></li>`;
+  $('hits').innerHTML=html;
+}
+function add(name){
+  const r=state.race;
+  if(!r||over()||r.seen.some(s=>s.name===name))return;
+  const where=place(),a=INDEX.find(x=>x.name===name);
+  if(where==='out'){say('Du er utenfor området');return}
+  const s={id:newId(),name,sci:a?a.sci:'',t:Date.now(),pts:a?a.pts:OWN_POINTS};
+  if(where==='unknown')s.unsure=true;
+  r.seen.push(s);save();$('q').value='';draw();
+  say(name+(scored(r)?' ga '+poeng(s.pts):' er registrert'),()=>remove(s.id));
+}
+function remove(id){
+  const r=state.race;if(!r||over())return;
+  r.seen=r.seen.filter(s=>s.id!==id);save();draw();
+}
+// Klokken regnes fra sluttidspunktet, så den stemmer også etter at skjermen har vært låst.
+function over(){
+  if(state.race&&state.race.end&&Date.now()>=state.race.end){finish();return true}
+  return false;
+}
+function tick(){
+  if(!state.race||over())return;
+  const r=state.race,ms=r.end?r.end-Date.now():Date.now()-r.start,s=r.end?Math.ceil(ms/1000):Math.floor(ms/1000),p=n=>String(n).padStart(2,'0'),h=Math.floor(s/3600);
+  $('clock').textContent=(h?h+':':'')+p(Math.floor(s/60)%60)+':'+p(s%60);
+  $('clock').className=r.end&&s<=300?'low':'';
+  $('barbox').hidden=!r.end;drawPos();
+  if(r.end)$('left').style.width=Math.min(100,ms/(r.end-r.start)*100)+'%';
+}
+// Posisjon. Den blir i nettleseren og sendes ikke noe sted.
+let fix=null,asking=false;
+const FRESH=90000;
+function position(){
+  return new Promise((ok,no)=>{
+    if(!navigator.geolocation)return no({code:0});
+    navigator.geolocation.getCurrentPosition(p=>ok({lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,at:Date.now()}),no,{enableHighAccuracy:true,timeout:15000,maximumAge:10000});
+  });
+}
+function metres(a,b){
+  const k=Math.PI/180,x=Math.sin((b.lat-a.lat)*k/2),y=Math.sin((b.lon-a.lon)*k/2);
+  return 12742000*Math.asin(Math.sqrt(x*x+Math.cos(a.lat*k)*Math.cos(b.lat*k)*y*y));
+}
+// 'free' uten område, ellers 'in', 'out' eller 'unknown'. Tvil på grunn av unøyaktig posisjon kommer spilleren til gode.
+function place(){
+  const a=state.race.area;
+  if(!a)return'free';
+  if(!fix||Date.now()-fix.at>FRESH||fix.acc>a.r)return'unknown';
+  return metres(a,fix)-fix.acc>a.r?'out':'in';
+}
+const dist=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(1).replace('.',',')+' km';
+function drawPos(){
+  const r=state.race,w=place(),d=fix&&r.area?metres(r.area,fix):0;
+  const text=w==='free'?(r.mode==='single'?'Uten områdekontroll':''):w==='in'?`Innenfor området, ${dist(d)} fra midten`:w==='out'?`Utenfor området. Gå ${dist(Math.max(10,d-r.area.r))} tilbake for å registrere.`:'Posisjonen er ukjent. Du kan registrere, men arten merkes som ikke bekreftet.';
+  if($('pos').textContent!==text)$('pos').textContent=text;
+  $('pos').className=w==='out'?'out':'dim';$('pos').hidden=!text;
+}
+async function locate(){
+  if(asking||document.hidden||!state.race||!state.race.area)return;
+  asking=true;const id=state.race.id;
+  try{
+    const p=await position();
+    if(state.race&&state.race.id===id&&state.race.area){
+      fix=p;
+      // Arter registrert rett før posisjonen kom på plass, bekreftes i ettertid.
+      if(place()==='in'){const late=state.race.seen.filter(s=>s.unsure&&p.at-s.t<60000);if(late.length){late.forEach(s=>delete s.unsure);save();draw()}}
+      drawPos();
+    }
+  }catch{}
+  asking=false;
+}
+function finish(early){
+  const r=state.race;state.race=null;
+  if(early)r.stopped=Date.now();
+  if(r.area)r.area={r:r.area.r}; // koordinatene trengs ikke etter runden
+  state.history.unshift(r);save();
+  if($('ask').open)$('ask').close();
+  $('say').hidden=true;result(r);$('unit').focus();
+}
+function result(r){
+  shown=r;const n=r.seen.length;
+  $('num').textContent=scored(r)?total(r):n;$('unit').textContent=scored(r)?'poeng':n===1?'art':'arter';
+  $('sum').textContent=[scored(r)&&arter(n),r.place,day(r.start),dur((r.stopped||r.end)-r.start),r.mode==='free'&&'fri modus',r.mode==='single'&&(r.area?'radius '+dist(r.area.r).replace(',0',''):'uten områdekontroll')].filter(Boolean).join(', ');
+  $('list').innerHTML=rows(r)||'<li class="dim">Ingen arter ble registrert.</li>';
+  show('done');
+}
+
+function begin(area){
+  const free=state.mode==='free',t=Date.now();
+  state.race={id:newId(),mode:state.mode,place:clean($('place').value),start:t,end:free?null:t+state.mins*6e4,area,seen:[]};
+  save();play();
+}
+const WHY={1:'Nettleseren fikk ikke lov til å bruke posisjonen din. Du kan tillate det i innstillingene for siden og prøve igjen.',2:'Fant ikke posisjonen din. Prøv igjen ute eller nær et vindu.',3:'Det tok for lang tid å finne posisjonen din. Prøv igjen ute eller nær et vindu.'};
+$('setup').onsubmit=async e=>{
+  e.preventDefault();
+  if($('go').disabled)return;
+  const val=n=>+document.querySelector(`[name=${n}]:checked`).value;
+  state.mode=$('m-free').checked?'free':'single';state.mins=val('t');state.radius=val('a');
+  $('nopos').hidden=true;
+  if(state.mode==='free'||!state.radius)return begin(null);
+  const r=state.radius;
+  $('go').disabled=true;$('go').textContent='Finner posisjonen din';
+  let p,why;
+  try{p=await position();if(p.acc>r)why=`Posisjonen er for unøyaktig (${dist(p.acc)}) for et så lite område. Prøv igjen ute, eller velg et større område.`}
+  catch(err){why=WHY[err.code]||'Nettleseren gir ikke tilgang til posisjon her.'}
+  $('go').disabled=false;$('go').textContent='Start';
+  if(state.race)return;
+  if(why){$('noposwhy').textContent=why;$('nopos').hidden=false;$('without').focus();return}
+  begin({r,lat:p.lat,lon:p.lon});fix=p;drawPos();
+};
+$('without').onclick=()=>begin(null);
+$('modes').onchange=modeInfo;
+$('old').onclick=e=>{const b=e.target.closest('button');if(b)result(state.history.find(r=>r.id===b.dataset.id))};
+$('q').oninput=search;
+$('q').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const b=$('hits').querySelector('button');if(b&&!b.disabled&&!b.dataset.own)add(b.dataset.n)}};
+$('hits').onclick=$('common').onclick=e=>{const b=e.target.closest('button');if(b)add(b.dataset.n)};
+$('seen').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const s=state.race.seen.find(x=>x.id===b.dataset.id),i=state.race.seen.indexOf(s);
+  remove(s.id);
+  if(state.race)say(s.name+' er fjernet',()=>{if(state.race&&!over()&&!state.race.seen.some(x=>x.name===s.name)){state.race.seen.splice(i,0,s);save();draw()}});
+};
+$('say').lastChild.onclick=()=>{$('say').hidden=true;if(undo)undo()};
+$('stop').onclick=()=>ask(state.race.end?'Vil du avslutte runden før tiden er ute?':'Vil du avslutte runden?','Avslutt runden',()=>{if(!over())finish(true)});
+$('yes').onclick=()=>{$('ask').close();onYes()};
+$('no').onclick=()=>$('ask').close();
+$('again').onclick=$('back').onclick=$('back2').onclick=home;
+$('tostats').onclick=()=>{stats();$('statsh').focus()};
+$('topt').onchange=e=>{topMins=+e.target.value;toplist();$('top'+topMins).focus()};
+$('exp').onclick=backup;
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=()=>{const f=$('file').files[0];$('file').value='';if(f)restore(f)};
+$('del').onclick=()=>ask('Vil du slette denne runden? Det kan ikke angres.','Slett',()=>{state.history=state.history.filter(r=>r.id!==shown.id);save();home()});
+$('copy').onclick=async()=>{
+  const r=shown,text=`BirdRace: ${score(r)}\n${$('sum').textContent}\n\n${r.seen.map(s=>hhmm(s.t)+' '+s.name+(scored(r)?` (${s.pts||0} p)`:'')).join('\n')}`;
+  try{await navigator.clipboard.writeText(text);say('Resultatet er kopiert')}catch{say('Nettleseren tillot ikke kopiering')}
+};
+// Samme spill åpent i to faner: hold dem like.
+addEventListener('storage',e=>{if(e.key!==KEY)return;try{load()}catch{return}const was=shown;state.race?(($('play').hidden)?play():draw()):!$('stats').hidden?stats():was&&state.history.some(r=>r.id===was.id)?0:home()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();locate()}});
+setInterval(tick,250);
+setInterval(locate,20000);
+try{load()}catch{$('nosave').hidden=false}
+state.race?play():home();
+}
+</script>
+</body>
+</html>
